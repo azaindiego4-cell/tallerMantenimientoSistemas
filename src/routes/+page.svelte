@@ -1,7 +1,40 @@
 <script lang="ts">
 	import LoginModal from '$lib/LoginModal.svelte';
+	import logo from '$lib/assets/logo.png';
 
 	let showLogin = $state(false);
+
+	let nameContacto = $state('');
+	let emailContacto = $state('');
+	let messageContacto = $state('');
+	let contactStatus = $state('');
+	let contactLoading = $state(false);
+
+	async function handleContactSubmit(e: SubmitEvent) {
+		e.preventDefault();
+		contactStatus = '';
+		contactLoading = true;
+		try {
+			const res = await fetch('/api/contact', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ name: nameContacto, email: emailContacto, message: messageContacto })
+			});
+			const data = await res.json();
+			if (res.ok) {
+				contactStatus = 'success';
+				nameContacto = '';
+				emailContacto = '';
+				messageContacto = '';
+			} else {
+				contactStatus = data.error || 'Error al enviar el mensaje.';
+			}
+		} catch (err) {
+			contactStatus = 'Error de conexión. Inténtalo más tarde.';
+		} finally {
+			contactLoading = false;
+		}
+	}
 </script>
 
 <svelte:head>
@@ -16,7 +49,7 @@
 	<!-- NAVBAR -->
 	<header class="navbar">
 		<div class="container nav-inner">
-			<a href="#inicio" class="logo">Tech<span>Support</span></a>
+			<a href="#inicio" class="logo"><img src={logo} alt="TechSupport Remoto" class="logo-img" /></a>
 			<nav class="nav-links">
 				<a href="#inicio">Inicio</a>
 				<a href="#servicios">Servicios</a>
@@ -37,7 +70,7 @@
 		<div class="container hero-inner">
 			<div class="hero-content">
 				<span class="badge">Soporte remoto 24/7</span>
-				<h1>Asesoría y mantenimiento de software <span>100% remoto</span></h1>
+				<h1>Asesoía y mantenimiento de software <span>100% remoto</span></h1>
 				<p>
 					Optimizamos, mantenemos y protegemos los sistemas de tu empresa sin que tengas que
 					movernos de tu oficina. Atención especializada, rápida y segura desde cualquier lugar.
@@ -65,6 +98,21 @@
 			</div>
 		</div>
 	</section>
+
+	<!-- BANNER PUBLICITARIO -->
+	<div class="banner">
+		<div class="container banner-inner">
+			<div class="banner-content">
+				<span class="badge banner-badge">PROMOCIÓN ESPECIAL</span>
+				<h2>Migración y Respaldo en la Nube ☁️</h2>
+				<p>Asegura tus datos empresariales hoy. Contrata nuestro servicio de mantenimiento anual y recibe la configuración de backups automáticos ¡totalmente gratis!</p>
+			</div>
+			<div class="banner-action">
+				<a href="https://wa.me/573116582628?text=Hola!%20Quiero%20la%20promoci%C3%B3n%20de%20backups"
+					target="_blank" rel="noopener" class="btn btn-banner">Aprovechar oferta</a>
+			</div>
+		</div>
+	</div>
 
 	<!-- SERVICIOS -->
 	<section id="servicios" class="section">
@@ -178,14 +226,39 @@
 			<div class="contact-box">
 				<div class="contact-info">
 					<h2>¿Listo para optimizar tus sistemas?</h2>
-					<p>Agenda una asesoría gratuita hoy mismo. Nuestro equipo está disponible para ayudarte.</p>
-					<a href="https://wa.me/573116582628?text=Hola!%20Quiero%20una%20asesoría%20gratuita"
-						target="_blank" rel="noopener" class="btn btn-primary btn-lg">Chatea con nosotros</a>
+					<p>Agenda una asesoría gratuita o envíanos un mensaje. Nuestro equipo está disponible para ayudarte.</p>
+					<div class="contact-details">
+						<p>📱 WhatsApp: <strong>+57 311 658 2628</strong></p>
+						<p>⏰ Horario: Lunes a Sábado, 8am – 6pm</p>
+						<p>🌍 Servicio remoto a nivel nacional e internacional</p>
+					</div>
 				</div>
-				<div class="contact-details">
-					<p>📱 WhatsApp: <strong>+57 311 658 2628</strong></p>
-					<p>⏰ Horario: Lunes a Sábado, 8am – 6pm</p>
-					<p>🌍 Servicio remoto a nivel nacional e internacional</p>
+				<div class="contact-form-container">
+					<form class="contact-form" onsubmit={handleContactSubmit}>
+						<h3>Envíanos un mensaje</h3>
+						<label>
+							Nombre
+							<input type="text" bind:value={nameContacto} required placeholder="Tu nombre completo" />
+						</label>
+						<label>
+							Email
+							<input type="email" bind:value={emailContacto} required placeholder="tu@email.com" />
+						</label>
+						<label>
+							Mensaje
+							<textarea bind:value={messageContacto} required placeholder="¿En qué podemos ayudarte?" rows="4"></textarea>
+						</label>
+						
+						{#if contactStatus === 'success'}
+							<p class="status-success">¡Mensaje enviado con éxito! Te contactaremos pronto.</p>
+						{:else if contactStatus}
+							<p class="status-error">{contactStatus}</p>
+						{/if}
+
+						<button class="btn btn-submit" type="submit" disabled={contactLoading}>
+							{contactLoading ? 'Enviando...' : 'Enviar mensaje'}
+						</button>
+					</form>
 				</div>
 			</div>
 		</div>
@@ -263,9 +336,16 @@
 		gap: 1.5rem;
 	}
 	.logo {
+		display: inline-flex;
+		align-items: center;
 		font-size: 1.4rem;
 		font-weight: 800;
 		letter-spacing: 0.02em;
+	}
+	.logo-img {
+		height: 44px;
+		width: auto;
+		display: block;
 	}
 	.logo span {
 		background: linear-gradient(135deg, #6366f1, #8b5cf6);
@@ -555,8 +635,8 @@
 	}
 	.contact-box {
 		display: grid;
-		grid-template-columns: 1.2fr 0.8fr;
-		gap: 2rem;
+		grid-template-columns: 1fr 1fr;
+		gap: 3rem;
 		align-items: center;
 		background: linear-gradient(135deg, #131c36, #1a2440);
 		border: 1px solid rgba(99, 102, 241, 0.25);
@@ -575,6 +655,122 @@
 	.contact-details p {
 		color: #cbd5e1;
 		margin: 0.6rem 0;
+	}
+
+	.contact-form-container {
+		background: #0f172a;
+		padding: 2rem;
+		border-radius: 1rem;
+		border: 1px solid rgba(255, 255, 255, 0.08);
+	}
+	.contact-form {
+		display: flex;
+		flex-direction: column;
+		gap: 1.2rem;
+	}
+	.contact-form h3 {
+		margin: 0 0 0.5rem;
+		color: #fff;
+		font-size: 1.4rem;
+	}
+	.contact-form label {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+		color: #cbd5e1;
+		font-size: 0.9rem;
+	}
+	.contact-form input, .contact-form textarea {
+		background: #1e293b;
+		border: 1px solid #334155;
+		color: #fff;
+		border-radius: 0.5rem;
+		padding: 0.7rem 1rem;
+		font-size: 1rem;
+		font-family: inherit;
+		resize: vertical;
+	}
+	.contact-form input:focus, .contact-form textarea:focus {
+		outline: 2px solid #6366f1;
+		border-color: transparent;
+	}
+	.btn-submit {
+		background: linear-gradient(135deg, #6366f1, #8b5cf6);
+		color: #fff;
+		border: none;
+		border-radius: 0.5rem;
+		padding: 0.8rem;
+		font-size: 1rem;
+		font-weight: 600;
+		cursor: pointer;
+		margin-top: 0.5rem;
+	}
+	.btn-submit:hover { filter: brightness(1.1); }
+	.btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+	.status-success {
+		color: #34d399;
+		background: rgba(52, 211, 153, 0.1);
+		padding: 0.8rem;
+		border-radius: 0.5rem;
+		font-size: 0.9rem;
+		margin: 0;
+	}
+	.status-error {
+		color: #f87171;
+		background: rgba(248, 113, 113, 0.1);
+		padding: 0.8rem;
+		border-radius: 0.5rem;
+		font-size: 0.9rem;
+		margin: 0;
+	}
+
+	/* BANNER PUBLICITARIO */
+	.banner {
+		background: linear-gradient(90deg, rgba(99, 102, 241, 0.15) 0%, rgba(139, 92, 246, 0.15) 100%);
+		border-top: 1px solid rgba(99, 102, 241, 0.3);
+		border-bottom: 1px solid rgba(139, 92, 246, 0.3);
+		padding: 3rem 0;
+		margin: 2rem 0;
+	}
+	.banner-inner {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 2rem;
+		flex-wrap: wrap;
+	}
+	.banner-content {
+		flex: 1;
+		min-width: 300px;
+	}
+	.banner-badge {
+		background: linear-gradient(135deg, #f43f5e, #e11d48);
+		color: white;
+		border: none;
+		font-size: 0.75rem;
+		margin-bottom: 1rem;
+	}
+	.banner-content h2 {
+		color: #fff;
+		margin: 0 0 0.5rem;
+		font-size: 1.8rem;
+	}
+	.banner-content p {
+		color: #cbd5e1;
+		margin: 0;
+		max-width: 600px;
+	}
+	.banner-action {
+		flex-shrink: 0;
+	}
+	.btn-banner {
+		background: #fff;
+		color: #4f46e5;
+		padding: 0.8rem 1.8rem;
+		font-size: 1rem;
+	}
+	.btn-banner:hover {
+		background: #f8fafc;
 	}
 
 	/* FOOTER */
@@ -645,6 +841,10 @@
 		}
 		.btn-wa-nav {
 			display: inline-block;
+		}
+		.banner-inner {
+			flex-direction: column;
+			text-align: center;
 		}
 	}
 	@media (max-width: 480px) {
